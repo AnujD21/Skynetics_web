@@ -23,10 +23,11 @@ const Tool = ({ on, label, onClick, children, disabled }) => (
 export default function Lab() {
   const { mode, explode, isolate, selected, hovered, autoRotate, scanId, set } = useStore()
   const active = useStore((s) => s.section === 'lab')
+  const veiled = useStore((s) => s.veiled)
   return (
     <section data-stage="lab" id="lab" className="relative h-[170dvh]">
       <div className={`sticky top-0 flex h-[100dvh] flex-col justify-between px-5 pb-5 pt-20 transition-opacity duration-500 md:px-8 md:pb-8 md:pt-24 ${active ? 'opacity-100' : 'opacity-0'}`}>
-        <div className={`mx-auto w-full max-w-[1400px] transition-opacity ${selected ? 'max-md:opacity-0' : ''}`}>
+        <div className={`mx-auto w-full max-w-[1400px] transition-opacity duration-300 ${veiled ? 'opacity-0' : selected ? 'max-md:opacity-0' : ''}`}>
           <Title className="text-[clamp(1.7rem,3vw,2.7rem)]">Take it apart</Title>
           <p className="mt-2 max-w-[34ch] text-ink/80">{NOTE[mode]}</p>
           <ul className="mt-5 hidden w-44 md:block" aria-label="Parts">
@@ -45,7 +46,7 @@ export default function Lab() {
         <div className="pointer-events-none absolute inset-x-5 bottom-[148px] flex justify-end md:inset-x-8 md:bottom-auto md:top-24">
           <div className="mx-auto flex w-full max-w-[1400px] justify-end">
             <AnimatePresence mode="wait">
-              {selected && active && (
+              {selected && active && !veiled && (
                 <PartPanel key={selected} part={partById[selected]} className="w-full max-md:max-h-[42dvh] max-md:overflow-y-auto md:w-[340px]">
                   <button type="button" aria-label="Close" onClick={() => set({ selected: null, isolate: false })} className="-mr-2 -mt-1 grid h-9 w-9 place-items-center rounded-ui text-ink/80 hover:bg-white/10"><X size={18} /></button>
                 </PartPanel>

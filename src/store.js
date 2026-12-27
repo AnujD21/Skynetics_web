@@ -7,8 +7,9 @@ export const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)
 // UI state. Anything that changes every frame lives in S below instead, outside React.
 export const useStore = create((set) => ({
   route: location.hash.startsWith('#/build') ? 'build' : 'home',
-  ready: false, // the curtain may open
-  loaded: false, // the 3D model is in the scene, the assembly intro can start
+  ready: false, // fonts are in, the curtain may open
+  opened: false, // the curtain has opened and the headline is in place, so the 3D scene may start its heavy setup
+  loaded: false, // the 3D scene is compiled and drawn, the assembly intro can start
   section: 'hero',
   anchor: null, // section highlighted in the nav
   covered: false, // the canvas is fully hidden, so it stops rendering
@@ -36,6 +37,7 @@ export const S = {
   yawVel: 0,
   pitch: 0,
   explode: 0,
+  wake: 0, // time of the last input or state change; the scene redraws less often when idle
   px: 0, // pointer, -1..1
   py: 0,
 }

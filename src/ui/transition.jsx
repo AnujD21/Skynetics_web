@@ -47,16 +47,24 @@ export default function Curtain() {
     return () => { runner = null }
   }, [])
 
-  // First load: bars cover the page until the model is ready.
+  // First load: bars cover the page until the text can be shown. The 3D scene fades in later, on its own.
   useEffect(() => {
     const bars = root.current.querySelectorAll('[data-bar]')
     const line = root.current.querySelector('[data-line]')
-    if (!ready) { gsap.set(bars, { scaleY: 1 }); const t = gsap.fromTo(line, { scaleX: 0 }, { scaleX: 0.8, duration: 4, ease: 'power2.out' }); return () => t.kill() }
-    if (reducedMotion) { root.current.style.visibility = 'hidden'; return }
-    gsap.timeline({ onComplete: () => { root.current.style.visibility = 'hidden' } })
-      .to(line, { scaleX: 1, duration: 0.3 }).to(line, { opacity: 0, duration: 0.2 })
-      .set(bars, { transformOrigin: '50% 0%' })
-      .to(bars, { scaleY: 0, duration: 0.9, ease: 'power4.inOut', stagger: { each: 0.06, from: 'center' } }, 0.35)
+    if (!ready) { gsap.set(bars, { scaleY: 1 }); const t = gsap.fromTo(line, { scaleX: 0 }, { scaleX: 0.8, duration: 2, ease: 'power2.out' }); return () => t.kill() }
+    const opened = () => useStore.getState().set({ opened: true })
+    if (reducedMotion) { root.current.style.visibility = 'hidden'; opened(); return }
+    // Web Animations run on the compositor, so they stay smooth while the 3D scene is being prepared.
+    gsap.set(line, { opacity: 0 })
+    gsap.set(bars, { transformOrigin: '50% 0%' })
+    const moves = [...bars].map((b, i) => b.animate({ transform: ['scaleY(1)', 'scaleY(0)'] }, { duration: 800, delay: Math.abs(i - (COLS - 1) / 2) * 60, easing: 'cubic-bezier(.76,0,.24,1)', fill: 'both' }))
+    Promise.all(moves.map((m) => m.finished)).then(() => {
+      root.current.style.visibility = 'hidden'
+      gsap.set(bars, { scaleY: 0 })
+      moves.forEach((m) => m.cancel())
+    }, () => {})
+    const t = setTimeout(opened, 1200)
+    return () => { clearTimeout(t); moves.forEach((m) => m.cancel()) }
   }, [ready])
 
   return (

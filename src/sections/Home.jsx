@@ -15,13 +15,13 @@ import Performance from './Performance'
 function Hero() {
   const ready = useStore((s) => s.ready)
   const reduce = useReducedMotion()
-  const rise = (d) => ({ initial: reduce ? false : { opacity: 0, y: 34 }, animate: ready ? { opacity: 1, y: 0 } : {}, transition: { duration: 1, delay: 0.7 + d, ease: [0.16, 1, 0.3, 1] } })
+  const rise = (d) => ({ initial: reduce ? false : { opacity: 0, y: 34 }, animate: ready ? { opacity: 1, y: 0 } : {}, transition: { duration: 1, delay: 0.45 + d, ease: [0.16, 1, 0.3, 1] } })
   return (
     <section data-stage="hero" className="relative flex min-h-[100dvh] items-end px-5 pb-14 md:items-center md:px-8 md:pb-0">
       <div aria-hidden="true" className="absolute inset-x-0 bottom-0 -z-10 h-[62%] bg-gradient-to-t from-night/90 via-night/60 to-transparent md:hidden" />
       <div className="mx-auto w-full max-w-[1400px]">
         <div className="max-w-[680px]">
-          <Title as="h1" play={ready} delay={0.7} className="text-[clamp(2.5rem,4.4vw,4.4rem)]">Search the slide from the air.</Title>
+          <Title as="h1" play={ready} delay={0.45} className="text-[clamp(2.5rem,4.4vw,4.4rem)]">Search the slide from the air.</Title>
           <motion.p {...rise(0.12)} className="mt-5 max-w-[46ch] text-lg leading-relaxed text-ink/80">
             Rescue Drone v3 finds people after avalanches and landslides using heat, radar and camera AI. It needs no internet.
           </motion.p>
@@ -100,7 +100,7 @@ function Story() {
 const TEAM = [
   ['Anuj D', 'Software', 'AnujD21'], ['Asronal', 'Hardware and integrations', 'asronal'],
   ['Vishal', 'Model training', 'vishal6626'], ['Akilan S', 'Hardware assembly', 'Akilan12335'],
-  ['Nithishkhanna Solaiyalagu'], // add role and GitHub name, plus public/media/<GitHub name>.jpg
+  ['Nithishkhanna Solaiyalagu', 'Model testing'], // to add a photo: GitHub name here, plus public/media/<GitHub name>.jpg
 ]
 
 function Team() {
@@ -150,7 +150,8 @@ export default function Home() {
       <Problem />
       <Story />
       <Lab />
-      <div data-cover data-iris className="solid relative bg-night">
+      <div data-cover className="solid relative isolate">
+        <div data-iris aria-hidden="true" className="absolute inset-0 -z-10 bg-night" />
         <Fusion />
         <Detector />
         <Performance />

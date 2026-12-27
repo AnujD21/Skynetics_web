@@ -54,9 +54,9 @@ export function useStageScroll(ref) {
       }
 
       if (reducedMotion) return
-      // Solid sections open like a shutter over the 3D scene.
+      // Solid sections widen over the 3D scene. Only the backdrop scales, and it is done before any text is in view.
       for (const el of gsap.utils.toArray('[data-iris]'))
-        gsap.fromTo(el, { clipPath: 'inset(0% 7% 0% 7% round 6px)' }, { clipPath: 'inset(0% 0% 0% 0% round 0px)', ease: 'none', scrollTrigger: { trigger: el, start: 'top bottom', end: 'top 60%', scrub: true } })
+        gsap.fromTo(el, { scaleX: 0.8 }, { scaleX: 1, ease: 'none', scrollTrigger: { trigger: el.parentElement, start: 'top bottom', end: 'top 86%', scrub: true } })
       for (const el of gsap.utils.toArray('[data-drift]'))
         gsap.fromTo(el, { yPercent: 7 }, { yPercent: -7, ease: 'none', scrollTrigger: { trigger: el, start: 'top bottom', end: 'bottom top', scrub: true } })
     }, ref)

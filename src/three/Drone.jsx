@@ -7,7 +7,7 @@ import { S, useStore, reducedMotion, selectPart } from '../store'
 import * as M from './materials'
 
 const MODEL = `${import.meta.env.BASE_URL}models/drone.glb`
-useGLTF.preload(MODEL, false, false)
+useGLTF.preload(MODEL, false, true)
 
 // Live handles other components read: part id -> { obj, pos } (world position, updated per frame).
 export const partWorld = {}
@@ -77,18 +77,12 @@ function useViewMode(nodes) {
 }
 
 export function Drone() {
-  const { scene } = useGLTF(MODEL, false, false)
+  const { scene } = useGLTF(MODEL, false, true)
   const { root, nodes } = usePartNodes(scene)
   const group = useRef()
   const spin = useRef(0)
   const { set } = useStore.getState()
   useViewMode(nodes)
-
-  // The intro waits for the display font too, so the headline never swaps mid-animation.
-  useEffect(() => {
-    const go = () => set({ ready: true, loaded: true })
-    document.fonts.load('640 40px "Archivo Variable"').then(go, go)
-  }, [set])
 
   useFrame((state, rawDt) => {
     const dt = Math.min(rawDt, 0.05)

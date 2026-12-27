@@ -1,12 +1,12 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
-import { Canvas, useFrame, useThree } from '@react-three/fiber'
+import { Canvas, advance, useFrame, useThree } from '@react-three/fiber'
 import { Environment, Lightformer } from '@react-three/drei'
 import { EffectComposer, Bloom, DepthOfField, Vignette, ToneMapping, SMAA } from '@react-three/postprocessing'
 import { ToneMappingMode } from 'postprocessing'
 import * as THREE from 'three'
 import gsap from 'gsap'
 import { CHAPTERS, PARTS, partById } from '../data/parts'
-import { S, useStore, reducedMotion } from '../store'
+import { S, finePointer, useStore, reducedMotion } from '../store'
 import { Drone, DataLinks, partWorld } from './Drone'
 import { Backdrop, Ground, Snow } from './World'
 import { shared } from './materials'
@@ -50,7 +50,9 @@ function CameraRig({ dof }) {
         else { out.pos.set(...c.pos); out.target.set(...c.target) }
       }
       resolve(CHAPTERS[i], a); resolve(CHAPTERS[i + 1], b)
-      const f = smooth((S.story - i - 0.4) / 0.6) // hold on each part, then fly to the next
+      // Settle around each part, fly in between. The linear share keeps the camera answering every bit of scroll.
+      const x = S.story - i
+      const f = lerp(smooth((x - 0.12) / 0.76), x, 0.16)
       const arc = Math.sin(f * Math.PI) * (a.focus && b.focus ? 0.9 : 0.2)
       a.pos.lerp(b.pos, f).addScaledVector(V().subVectors(a.pos, a.target).normalize(), arc)
       a.target.lerp(b.target, f)
@@ -196,10 +198,11 @@ function ScanPlane() {
 }
 
 // Depth of field stays mounted (at zero strength) because adding it later recompiles shaders mid-scroll.
-function Effects({ dofRef, high }) {
+function Effects({ dofRef, tier }) {
+  if (tier === 0) return <EffectComposer multisampling={0}><Vignette offset={0.25} darkness={0.62} /><ToneMapping mode={ToneMappingMode.AGX} /></EffectComposer>
   return (
     <EffectComposer multisampling={0}>
-      {high ? <DepthOfField ref={dofRef} target={[0, 0, 0]} worldFocusRange={1.9} bokehScale={0} resolutionScale={0.5} /> : <></>}
+      {tier === 2 ? <DepthOfField ref={dofRef} target={[0, 0, 0]} worldFocusRange={1.9} bokehScale={0} resolutionScale={0.5} /> : <></>}
       <Bloom mipmapBlur intensity={0.32} luminanceThreshold={1.1} luminanceSmoothing={0.2} radius={0.6} />
       <Vignette offset={0.25} darkness={0.62} />
       <ToneMapping mode={ToneMappingMode.AGX} />
@@ -208,24 +211,76 @@ function Effects({ dofRef, high }) {
   )
 }
 
-/** Drops to the lighter setup if the scene stays below 40 fps. Pauses and single hitches do not count. */
+/** Steps down to a lighter setup if the scene stays below 40 fps. Pauses and single hitches do not count. */
 function QualityGuard({ onSlow }) {
   const w = useRef({ n: 0, t: 0, slow: 0 })
   useFrame((_, dt) => {
     const m = w.current
-    if (dt > 0.25 || !useStore.getState().loaded || S.assemble < 1) { m.n = m.t = 0; return }
+    if (dt > 0.25 || performance.now() - S.wake > 1000 || !useStore.getState().loaded || S.assemble < 1) { m.n = m.t = 0; return }
     m.n++; m.t += dt
     if (m.t < 1.5) return
     m.slow = m.n / m.t < 40 ? m.slow + 1 : 0
     m.n = m.t = 0
-    if (m.slow >= 3) onSlow()
+    if (m.slow >= 3) { m.slow = 0; onSlow() }
   })
   return null
 }
 
+// Quality: 2 = everything, 1 = no depth of field and fewer pixels, 0 = no glow or smoothing either.
+const firstTier = () => (window.innerWidth < 768 || !finePointer || (navigator.hardwareConcurrency ?? 8) <= 4 || (navigator.deviceMemory ?? 8) <= 4 ? 1 : 2)
+const gpuTier = (gl) => {
+  const ext = gl.getExtension('WEBGL_debug_renderer_info')
+  const name = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : ''
+  if (/swiftshader|llvmpipe|basic render/i.test(name)) return 0
+  return /intel(?!.*\barc\b)|mali-[t4]|adreno \(tm\) [3-5]/i.test(name) ? 1 : 2
+}
+
+/** Compiles every shader in the background, then draws one hidden frame before the scene is shown. */
+function Warmup() {
+  const { gl, scene, camera } = useThree()
+  useEffect(() => {
+    let live = true
+    // Compile for the target the effects render into; for the screen the programs would differ.
+    const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType })
+    gl.setRenderTarget(rt)
+    const done = gl.compileAsync(scene, camera)
+    gl.setRenderTarget(null)
+    const show = () => { rt.dispose(); if (live) useStore.getState().set({ loaded: true }) }
+    done.then(show, show)
+    return () => { live = false }
+  }, [gl, scene, camera])
+  return null
+}
+
+/** Draws the scene from the same ticker as the smooth scroll, so both move in the same frame.
+ *  When nobody touches the page it drops to 30 fps, and with reduced motion it stops. */
+function Loop({ tier }) {
+  const on = useStore((s) => s.loaded && !s.covered)
+  useEffect(() => {
+    if (!on) return
+    const wake = () => { S.wake = performance.now() }
+    const stop = useStore.subscribe(wake)
+    const events = ['pointermove', 'pointerdown', 'wheel', 'touchmove', 'keydown', 'resize']
+    for (const e of events) addEventListener(e, wake, { passive: true })
+    wake()
+    let last = 0, y = -1
+    const tick = () => {
+      const now = performance.now()
+      if (scrollY !== y) { y = scrollY; S.wake = now }
+      const idle = now - S.wake > (tier === 2 ? 10000 : 2500) && S.assemble === 1
+      if (idle && (reducedMotion || now - last < 30)) return
+      last = now
+      advance(now / 1000)
+    }
+    gsap.ticker.add(tick)
+    return () => { gsap.ticker.remove(tick); stop(); for (const e of events) removeEventListener(e, wake) }
+  }, [on, tier])
+  return null
+}
+
 export default function Stage() {
-  const covered = useStore((s) => s.covered)
-  const [high, setHigh] = useState(() => window.innerWidth >= 768)
+  const loaded = useStore((s) => s.loaded)
+  const [tier, setTier] = useState(firstTier)
   const dofRef = useRef()
   const drag = useRef(null)
 
@@ -253,16 +308,18 @@ export default function Stage() {
   return (
     <div className="fixed inset-0 z-0" style={{ touchAction: 'pan-y' }} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} aria-hidden="true">
       <Canvas
-        dpr={[1, high ? 1.75 : 1.25]}
-        frameloop={covered ? 'never' : 'always'}
+        dpr={[1, [1, 1.25, 1.75][tier]]}
+        frameloop="never" // Loop draws the frames
+        onCreated={({ gl }) => setTier((t) => Math.min(t, gpuTier(gl.getContext())))}
         camera={{ fov: 32, near: 0.1, far: 260, position: [7, 3.4, 10] }}
         gl={{ antialias: false, powerPreference: 'high-performance' }}
-        style={{ touchAction: 'pan-y' }}
+        style={{ touchAction: 'pan-y', opacity: loaded ? 1 : 0, transition: 'opacity .9s ease-out' }}
       >
-        {high && <QualityGuard onSlow={() => setHigh(false)} />}
+        <Loop tier={tier} />
+        {tier > 0 && <QualityGuard onSlow={() => setTier((t) => Math.max(t - 1, 0))} />}
         <Backdrop />
         <Ground />
-        <Snow count={high ? 1100 : 500} />
+        <Snow count={[250, 500, 1100][tier]} />
         <ambientLight intensity={0.25} color="#9db8d8" />
         <directionalLight position={[4, 7, 5]} intensity={2.2} color="#dfeaff" />
         <directionalLight position={[3, -5, 4]} intensity={0.9} color="#a9c0de" />
@@ -277,12 +334,13 @@ export default function Stage() {
         <Suspense fallback={null}>
           <Drone />
           <DataLinks />
+          <Warmup />
         </Suspense>
         <ScanPlane />
         <CameraRig dof={dofRef} />
         <Projector />
         <Intro />
-        <Effects dofRef={dofRef} high={high} />
+        <Effects dofRef={dofRef} tier={tier} />
       </Canvas>
     </div>
   )

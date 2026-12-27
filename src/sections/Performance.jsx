@@ -1,5 +1,6 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { useInView } from 'motion/react'
+import { Play } from 'lucide-react'
 import { Counter, Reveal, Title } from '../ui/bits'
 import { reducedMotion } from '../store'
 
@@ -25,6 +26,18 @@ function Timeline() {
         {!reducedMotion && <line y1="12" y2="190" stroke="#ff8c1a" strokeWidth="1.5"><animate attributeName="x1" values={`${X(0)};${X(1)}`} dur="4s" repeatCount="indefinite" /><animate attributeName="x2" values={`${X(0)};${X(1)}`} dur="4s" repeatCount="indefinite" /></line>}
       </svg>
     </figure>
+  )
+}
+
+/** Poster first: the browser's video player is slow to appear, so it loads only when someone presses play. */
+function Demo() {
+  const [on, setOn] = useState(false)
+  if (on) return <video ref={(v) => v?.focus({ preventScroll: true })} controls autoPlay muted playsInline poster={media('demo-poster.jpg')} width="1280" height="720" className="block w-full bg-night"><source src={media('demo.mp4')} type="video/mp4" /></video>
+  return (
+    <button type="button" onClick={() => setOn(true)} aria-label="Play the demo video" className="group relative block w-full overflow-hidden">
+      <img src={media('demo-poster.jpg')} alt="" width="1280" height="720" loading="lazy" className="block w-full" />
+      <span className="absolute left-1/2 top-1/2 grid h-16 w-16 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-ui bg-osd text-night transition-transform duration-300 group-hover:scale-105 group-active:scale-95"><Play size={26} strokeWidth={2} fill="currentColor" aria-hidden="true" /></span>
+    </button>
   )
 }
 
@@ -55,7 +68,7 @@ export default function Performance() {
         </Reveal>
         <div className="mt-10 grid gap-10 md:grid-cols-[1.5fr_1fr]">
           <Reveal>
-            <div className="bezel"><video controls muted playsInline preload="none" poster={media('demo-poster.jpg')} width="1280" height="720" className="block w-full bg-night"><source src={media('demo.mp4')} type="video/mp4" /></video></div>
+            <div className="bezel"><Demo /></div>
             <p className="mt-3 text-sm text-mute">Demo mode: the full pipeline running on synthetic sensor data</p>
           </Reveal>
           <Reveal delay={0.1}>

@@ -23,13 +23,13 @@ npm run preview  # serve the build
 
 ## The 3D model
 
-`blender/build_drone.py` creates `public/models/drone.glb` and `blender/drone.blend`:
+`blender/build_drone.py` creates `blender/drone.glb` and `blender/drone.blend`. `scripts/pack-model.mjs` then shrinks the GLB into `public/models/drone.glb`, which is what the site loads. This runs both (Blender has to be on your PATH):
 
 ```bash
-blender --background --python blender/build_drone.py
+npm run model
 ```
 
-The boards follow their real sizes. The airframe, motors, propellers and speed controller are illustrative. To use a CAD model of the real frame, export a GLB whose objects have the names listed under `nodes` in `src/data/parts.js`.
+The boards follow their real sizes. The airframe, motors, propellers and speed controller are illustrative. To use a CAD model of the real frame, export it as `blender/drone.glb`, with the object names listed under `nodes` in `src/data/parts.js`, and run `node scripts/pack-model.mjs`.
 
 ## Hosting
 

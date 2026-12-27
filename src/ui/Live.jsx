@@ -16,7 +16,7 @@ const thermalBuf = () => { const c = document.createElement('canvas'); c.width =
 
 /** Draws a 32×24 thermal frame with one warm body at (u, v), scaled up without smoothing. */
 export function drawThermal(g, buf, w, h, t, u, v, strength = 1) {
-  const b = buf.getContext('2d'), img = b.createImageData(32, 24)
+  const b = buf.getContext('2d', { willReadFrequently: true }), img = b.createImageData(32, 24)
   for (let y = 0; y < 24; y++) for (let x = 0; x < 32; x++) {
     const dx = (x - u * 32) / 2.6, dy = (y - v * 24) / 4.6
     const n = Math.sin(x * 12.9 + y * 78.2 + Math.floor(t * 4) * 3.1) * 43758.5

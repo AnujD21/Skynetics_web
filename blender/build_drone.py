@@ -1,5 +1,5 @@
 """
-Builds the SkyNetics drone in Blender and exports public/models/drone.glb.
+Builds the SkyNetics drone in Blender and exports blender/drone.glb (npm run model then packs it for the site).
 
     blender --background --python blender/build_drone.py
 
@@ -17,7 +17,7 @@ import bmesh
 from mathutils import Matrix, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, "..", "public", "models", "drone.glb")
+OUT = os.path.join(HERE, "drone.glb")
 BLEND = os.path.join(HERE, "drone.blend")
 
 bpy.ops.wm.read_factory_settings(use_empty=True)

@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "model": "blender --background --python blender/build_drone.py"
+    "model": "blender --background --python blender/build_drone.py && node scripts/pack-model.mjs"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^6.0.1",
@@ -27,8 +27,12 @@
     "zustand": "^5.1.1"
   },
   "devDependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
     "@tailwindcss/vite": "^4.3.5",
     "@vitejs/plugin-react": "^6.4.0",
+    "meshoptimizer": "^1.3.0",
     "tailwindcss": "^4.3.5",
     "vite": "^8.4.6"
   }

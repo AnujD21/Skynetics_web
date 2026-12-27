@@ -9,7 +9,7 @@ let lenis = null
 export const scroll = {
   start() {
     if (reducedMotion) return () => {}
-    lenis = new Lenis({ lerp: 0.11 })
+    lenis = new Lenis({ lerp: 0.075, wheelMultiplier: 1.1 }) // a longer glide than the default 0.1
     lenis.on('scroll', ScrollTrigger.update)
     const tick = (t) => lenis?.raf(t * 1000)
     gsap.ticker.add(tick)

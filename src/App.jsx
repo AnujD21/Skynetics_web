@@ -6,11 +6,13 @@ import { scroll } from './ui/scroll'
 import Cursor from './ui/Cursor'
 import Curtain, { curtain, go } from './ui/transition'
 import { HudOverlay } from './ui/Hud'
+import Warm, { warmed } from './ui/Warm'
 import { REPO } from './ui/bits'
 import Home from './sections/Home'
 import Build from './sections/Build'
 
-const Stage = lazy(() => import('./three/Stage'))
+const stage = import('./three/Stage') // starts downloading right away, not on first render
+const Stage = lazy(() => stage)
 
 /** If WebGL is unavailable the page still works, just without the model. */
 class StageGuard extends Component {
@@ -97,11 +99,14 @@ function Letterbox() {
 
 export default function App() {
   const route = useStore((s) => s.route)
+  const opened = useStore((s) => s.opened)
   useEffect(() => scroll.start(), [])
   useEffect(() => {
     history.scrollRestoration = 'manual'
-    // Do not leave visitors behind the curtain if the model is slow or missing.
-    const late = setTimeout(() => useStore.getState().set({ ready: true }), 9000)
+    // Open once the display font is in, so the headline never swaps mid-animation. Do not wait long for it.
+    const open = () => useStore.getState().set({ ready: true })
+    Promise.all([document.fonts.load('640 40px "Archivo Variable"'), warmed]).then(open, open)
+    const late = setTimeout(open, 3000)
     const pop = () => {
       const r = location.hash.startsWith('#/build') ? 'build' : 'home'
       if (r !== useStore.getState().route)
@@ -113,13 +118,15 @@ export default function App() {
   return (
     <>
       <a href="#content" onClick={(e) => { e.preventDefault(); document.getElementById('content').focus() }} className="fixed left-4 top-3 z-[45] -translate-y-20 rounded-ui bg-osd px-4 py-2 font-semibold text-night focus:translate-y-0">Skip to content</a>
-      <StageGuard><Suspense fallback={null}><Stage /></Suspense></StageGuard>
+      <div aria-hidden="true" className="fixed inset-0 bg-gradient-to-b from-[#03060a] to-[#16283a]" />
+      {opened && <StageGuard><Suspense fallback={null}><Stage /></Suspense></StageGuard>}
       <main key={route} id="content" tabIndex={-1} className="through relative z-10 outline-none">{route === 'build' ? <Build /> : <Home />}</main>
       <HudOverlay />
       <Letterbox />
       <Nav />
       <div aria-hidden="true" className="grain pointer-events-none fixed inset-0 z-[26]" />
       <Curtain />
+      <Warm />
       <Cursor />
     </>
   )
