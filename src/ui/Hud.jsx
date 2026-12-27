@@ -52,7 +52,7 @@ export function PartPanel({ part, className = '', children }) {
 /** Overlay above the canvas: part labels, hotspots and the leader line. Positions come from Stage's Projector. */
 export function HudOverlay() {
   const veiled = useStore((s) => s.veiled)
-  const inLab = useStore((s) => s.route === 'home' && s.section === 'lab' && !s.veiled)
+  const inLab = useStore((s) => s.loaded && s.route === 'home' && s.section === 'lab' && !s.veiled)
   const selected = useStore((s) => s.selected)
   const hovered = useStore((s) => s.hovered)
   const explode = useStore((s) => s.explode)
