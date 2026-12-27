@@ -1,0 +1,93 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/archivo/standard.css';
+@import '@fontsource-variable/geist-mono';
+
+/* Colours come from the drone's own overlay: orange marks a confirmed person and is the only
+   accent; heat-cyan appears only where the real overlay uses it, for unconfirmed heat.
+   Radii: 6px, 4px for a piece nested inside, 10px for the tray around media. Layers: 0 canvas, 10 page, 20 HUD overlay, 25-28 bars, grain and menu, 30 nav, 40 curtain, 50 cursor. */
+@theme {
+  --font-sans: 'Archivo Variable', system-ui, sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
+  --color-night: #0a0e14;
+  --color-panel: #111821;
+  --color-line: #263140;
+  --color-ink: #e8edf3;
+  --color-mute: #9eabba;
+  --color-osd: #ff8c1a;
+  --color-heat: #4fd4e6;
+  --radius-ui: 6px;
+}
+
+html { background: var(--color-night); color: var(--color-ink); }
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-stopped { overflow: clip; }
+body { font-family: var(--font-sans); overflow-x: clip; -webkit-font-smoothing: antialiased; }
+::selection { background: var(--color-osd); color: var(--color-night); }
+:focus-visible { outline: 2px solid var(--color-osd); outline-offset: 3px; border-radius: 4px; }
+
+.display { font-stretch: 116%; font-weight: 640; letter-spacing: -0.028em; line-height: 1.02; text-wrap: balance; }
+.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* Glass: blur, lit top edge, and a border that brightens near the pointer. */
+.glass {
+  position: relative;
+  border-radius: var(--radius-ui);
+  background: linear-gradient(160deg, rgb(30 42 56 / 0.62), rgb(12 18 26 / 0.72));
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  box-shadow: inset 0 0 0 1px rgb(190 215 245 / 0.13), inset 0 1px 0 rgb(220 235 255 / 0.16), 0 24px 60px -24px rgb(2 5 10 / 0.8);
+}
+.spot::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none;
+  background: radial-gradient(260px circle at var(--mx, -400px) var(--my, -400px), rgb(255 140 26 / 0.85), transparent 70%);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass { background: var(--color-panel); backdrop-filter: none; -webkit-backdrop-filter: none; }
+}
+
+/* Media sits in a thin tray: outer edge, small gap, then the picture with a tighter radius. */
+.bezel { padding: 6px; border-radius: 10px; background: rgb(190 215 245 / 0.05); box-shadow: inset 0 0 0 1px rgb(190 215 245 / 0.1), 0 30px 80px -40px rgb(3 8 16 / 0.9); }
+.bezel > * { border-radius: var(--radius-ui); }
+
+/* Fixed film grain. Never on scrolling content, where it would repaint. */
+.grain { opacity: 0.05; mix-blend-mode: overlay; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E"); }
+
+p { text-wrap: pretty; }
+
+/* Corner brackets, as drawn around people by the drone's overlay. */
+.brackets {
+  --b: 14px; --w: 2px; --c: var(--color-osd);
+  background:
+    linear-gradient(var(--c) 0 0) 0 0 / var(--b) var(--w), linear-gradient(var(--c) 0 0) 0 0 / var(--w) var(--b),
+    linear-gradient(var(--c) 0 0) 100% 0 / var(--b) var(--w), linear-gradient(var(--c) 0 0) 100% 0 / var(--w) var(--b),
+    linear-gradient(var(--c) 0 0) 0 100% / var(--b) var(--w), linear-gradient(var(--c) 0 0) 0 100% / var(--w) var(--b),
+    linear-gradient(var(--c) 0 0) 100% 100% / var(--b) var(--w), linear-gradient(var(--c) 0 0) 100% 100% / var(--w) var(--b);
+  background-repeat: no-repeat;
+}
+
+/* Page layer lets the pointer through to the 3D canvas except on real content. */
+.through { pointer-events: none; }
+.through :is(a, button, input, .solid, .glass, video) { pointer-events: auto; }
+
+@media (hover: hover) and (pointer: fine) {
+  html.has-cursor, html.has-cursor * { cursor: none !important; }
+}
+
+.leader { stroke-dasharray: 5 5; animation: dash 0.9s linear infinite; }
+.flow { stroke-dasharray: 7 7; animation: dash14 0.9s linear infinite; }
+@keyframes dash { to { stroke-dashoffset: -10; } }
+@keyframes dash14 { to { stroke-dashoffset: -14; } }
+
+input[type='range'] { appearance: none; background: transparent; height: 24px; width: 100%; }
+input[type='range']::-webkit-slider-runnable-track { height: 2px; background: linear-gradient(90deg, var(--color-osd) var(--v, 0%), rgb(190 215 245 / 0.28) var(--v, 0%)); }
+input[type='range']::-webkit-slider-thumb { appearance: none; width: 12px; height: 20px; margin-top: -9px; background: var(--color-ink); border-radius: 3px; }
+input[type='range']::-moz-range-track { height: 2px; background: rgb(190 215 245 / 0.28); }
+input[type='range']::-moz-range-progress { height: 2px; background: var(--color-osd); }
+input[type='range']::-moz-range-thumb { width: 12px; height: 20px; border: 0; background: var(--color-ink); border-radius: 3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition-duration: 0.01ms !important; }
+}
