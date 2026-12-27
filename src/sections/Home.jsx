@@ -100,6 +100,7 @@ function Story() {
 const TEAM = [
   ['Anuj D', 'Software', 'AnujD21'], ['Asronal', 'Hardware and integrations', 'asronal'],
   ['Vishal', 'Model training', 'vishal6626'], ['Akilan S', 'Hardware assembly', 'Akilan12335'],
+  ['Nithishkhanna Solaiyalagu'], // add role and GitHub name, plus public/media/<GitHub name>.jpg
 ]
 
 function Team() {
@@ -108,18 +109,22 @@ function Team() {
       <div aria-hidden="true" className="absolute inset-x-0 bottom-0 -z-10 h-[62%] bg-gradient-to-t from-night/90 via-night/60 to-transparent md:hidden" />
       <div className="mx-auto w-full max-w-[1400px]">
         <Reveal className="max-w-[560px]">
-          <Title className="text-[clamp(2rem,4vw,3.4rem)]">Built by four people. Open to more.</Title>
+          <Title className="text-[clamp(2rem,4vw,3.4rem)]">Built by five people. Open to more.</Title>
           <p className="mt-5 max-w-[46ch] text-lg leading-relaxed text-ink/80">All the code is public. Read the wiring, run it without any hardware, or build your own.</p>
           <div className="mt-7"><Magnetic icon={ArrowRight} onClick={() => go('build')}>Build it</Magnetic></div>
           <ul className="mt-12 grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2">
-            {TEAM.map(([name, role, gh]) => (
-              <li key={gh}>
-                <a href={`https://github.com/${gh}`} className="group flex items-center gap-4">
-                  <img src={`${import.meta.env.BASE_URL}media/${gh}.jpg`} alt="" width="52" height="52" loading="lazy" className="h-13 w-13 rounded-ui grayscale transition group-hover:grayscale-0" />
-                  <span><span className="block font-semibold transition-colors group-hover:text-osd">{name}</span><span className="text-sm text-mute">{role}</span></span>
-                </a>
-              </li>
-            ))}
+            {TEAM.map(([name, role, gh]) => {
+              const Tag = gh ? 'a' : 'div'
+              return (
+                <li key={name}>
+                  <Tag href={gh && `https://github.com/${gh}`} className="group flex items-center gap-4">
+                    {gh ? <img src={`${import.meta.env.BASE_URL}media/${gh}.jpg`} alt="" width="52" height="52" loading="lazy" className="h-13 w-13 rounded-ui grayscale transition group-hover:grayscale-0" />
+                      : <span aria-hidden="true" className="grid h-13 w-13 shrink-0 place-items-center rounded-ui bg-white/10 font-semibold text-ink/85">{name.split(' ').map((w) => w[0]).join('')}</span>}
+                    <span><span className={`block font-semibold transition-colors ${gh ? 'group-hover:text-osd' : ''}`}>{name}</span>{role && <span className="text-sm text-mute">{role}</span>}</span>
+                  </Tag>
+                </li>
+              )
+            })}
           </ul>
         </Reveal>
       </div>

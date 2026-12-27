@@ -51,13 +51,14 @@ export function PartPanel({ part, className = '', children }) {
 
 /** Overlay above the canvas: part labels, hotspots and the leader line. Positions come from Stage's Projector. */
 export function HudOverlay() {
-  const inLab = useStore((s) => s.route === 'home' && s.section === 'lab')
+  const veiled = useStore((s) => s.veiled)
+  const inLab = useStore((s) => s.route === 'home' && s.section === 'lab' && !s.veiled)
   const selected = useStore((s) => s.selected)
   const hovered = useStore((s) => s.hovered)
   const explode = useStore((s) => s.explode)
   const { set } = useStore.getState()
   return (
-    <div className="pointer-events-none fixed inset-0 z-20 overflow-hidden">
+    <div className={`pointer-events-none fixed inset-0 z-20 overflow-hidden transition-opacity duration-200 ${veiled ? 'opacity-0' : 'opacity-100'}`}>
       <svg className="absolute inset-0 h-full w-full" aria-hidden="true">
         {PARTS.map((p) => (
           <path key={p.id} ref={(el) => { hud.lines[p.id] = el }} fill="none" stroke="rgb(190 215 245 / .55)" style={{ opacity: 0 }} />

@@ -12,6 +12,7 @@ export const useStore = create((set) => ({
   section: 'hero',
   anchor: null, // section highlighted in the nav
   covered: false, // the canvas is fully hidden, so it stops rendering
+  veiled: false, // a solid section is over the 3D scene, so its overlay hides
   chapter: 0,
   mode: 'solid', // solid | blueprint | wire | xray | thermal
   explode: 0,

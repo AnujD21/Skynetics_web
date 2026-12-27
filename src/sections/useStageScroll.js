@@ -26,8 +26,11 @@ export function useStageScroll(ref) {
       for (const el of gsap.utils.toArray('section[id]'))
         ScrollTrigger.create({ trigger: el, start: 'top 45%', end: 'bottom 45%', onToggle: (t) => { if (t.isActive) set({ anchor: el.id }); else if (useStore.getState().anchor === el.id) set({ anchor: null }) } })
       // Stop rendering the canvas while solid sections hide it.
-      for (const el of gsap.utils.toArray('[data-cover]'))
+      for (const el of gsap.utils.toArray('[data-cover]')) {
         ScrollTrigger.create({ trigger: el, start: 'top top', end: 'bottom bottom', onToggle: (t) => set({ covered: t.isActive }) })
+        // The overlay sits above the page, so it has to go as soon as a solid section slides in.
+        ScrollTrigger.create({ trigger: el, start: 'top 97%', end: 'bottom 3%', onToggle: (t) => set({ veiled: t.isActive, hovered: null }) })
+      }
 
       const hero = ref.current.querySelector('[data-stage="hero"]')
       if (hero) gsap.fromTo(S, { hero: 0 }, { hero: 1, ease: 'none', scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: true } })

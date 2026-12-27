@@ -105,7 +105,7 @@ export default function App() {
     const pop = () => {
       const r = location.hash.startsWith('#/build') ? 'build' : 'home'
       if (r !== useStore.getState().route)
-        curtain(() => { useStore.getState().set({ route: r, section: r === 'build' ? 'build' : 'hero', covered: false, selected: null, focus: null }); return new Promise((ok) => setTimeout(() => { scroll.to(0); ok() }, 60)) })
+        curtain(() => { useStore.getState().set({ route: r, section: r === 'build' ? 'build' : 'hero', covered: false, veiled: false, selected: null, focus: null }); return new Promise((ok) => setTimeout(() => { scroll.to(0); ok() }, 60)) })
     }
     addEventListener('popstate', pop)
     return () => { clearTimeout(late); removeEventListener('popstate', pop) }

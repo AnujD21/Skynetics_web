@@ -14,7 +14,7 @@ export function go(route, hash = null) {
   curtain(() => {
     const st = useStore.getState()
     if (st.route !== route) {
-      st.set({ route, section: route === 'build' ? 'build' : 'hero', covered: false, selected: null, focus: null })
+      st.set({ route, section: route === 'build' ? 'build' : 'hero', covered: false, veiled: false, selected: null, focus: null })
       history.pushState(null, '', route === 'build' ? '#/build' : '#/')
     }
     return new Promise((r) => setTimeout(() => { scroll.to(hash ? `#${hash}` : 0); r() }, 60))
